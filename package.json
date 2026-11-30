@@ -1,0 +1,9 @@
+{
+  "name": "aircall-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scoreboard en tiempo real de llamadas de Aircall",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

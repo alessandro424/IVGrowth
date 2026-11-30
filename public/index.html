@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoreboard de llamadas · Aircall</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #121826; --panel-2: #171f30; --line: #232c40;
+    --text: #e8ecf4; --muted: #8b95ab; --dim: #5d6780;
+    --accent: #4f8cff; --good: #22c58b; --warn: #f5b041; --bad: #ff5d6c;
+    --gold: #f7c948; --silver: #c9d1dd; --bronze: #d9925b;
+    --radius: 14px;
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 20px 24px 40px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--muted); font-weight: 500; }
+  .spacer { flex: 1; }
+  .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button, .btn { background: none; border: 0; color: var(--muted); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
+  .tabs button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .btn { border: 1px solid var(--line); background: var(--panel); }
+  .btn:hover, .tabs button:hover { color: var(--text); }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(34,197,139,.6); animation: pulse 2s infinite; }
+  .dot.err { background: var(--bad); animation: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(34,197,139,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,139,0); } }
+
+  .kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .kpi .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi .v { font-size: 40px; font-weight: 700; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .kpi .s { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .kpi.hero .v { color: var(--accent); }
+  .kpi.meet .v { color: var(--good); }
+  .kpi.miss .v { color: var(--bad); }
+
+  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .card h2 .r { margin-left: auto; text-transform: none; letter-spacing: 0; }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: right; color: var(--dim); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
+  th.sorted { color: var(--text); }
+  th:first-child, th.left, td.left { text-align: left; }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+
+  .board td { padding: 11px 8px; font-size: 15px; }
+  .rank { width: 34px; font-weight: 700; color: var(--dim); text-align: center !important; font-size: 16px; }
+  .rank.r1 { color: var(--gold); } .rank.r2 { color: var(--silver); } .rank.r3 { color: var(--bronze); }
+  .agent { display: flex; align-items: center; gap: 10px; }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); position: relative; flex: none; }
+  .av i { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--panel); background: var(--dim); }
+  .av i.available { background: var(--good); } .av i.in_call, .av i.live { background: var(--bad); } .av i.after_call_work, .av i.on_mobile { background: var(--warn); }
+  .name { font-weight: 600; } .sub { color: var(--dim); font-size: 12px; }
+  .big { font-size: 22px; font-weight: 700; }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 4px; overflow: hidden; margin-top: 5px; min-width: 90px; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .bar > span.done { background: var(--good); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); margin-left: 4px; }
+  .live-tag { color: var(--bad); font-size: 11px; font-weight: 700; letter-spacing: .05em; margin-left: 6px; }
+  .zero td { color: var(--dim); }
+
+  .tagrow { display: grid; grid-template-columns: 140px 1fr 44px; align-items: center; gap: 10px; margin: 9px 0; }
+  .tagrow .t { display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .tagrow .track { height: 10px; background: var(--panel-2); border-radius: 5px; overflow: hidden; }
+  .tagrow .track span { display: block; height: 100%; border-radius: 5px; }
+  .tagrow .n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .note { color: var(--warn); font-size: 12px; margin-top: 10px; line-height: 1.4; }
+
+  .hours { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-top: 10px; }
+  .hcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+  .hcol .b { width: 100%; max-width: 30px; background: var(--panel-2); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+  .hcol .b span { position: absolute; bottom: 0; left: 0; right: 0; background: var(--accent); border-radius: 4px 4px 0 0; }
+  .hcol .b em { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 11px; color: var(--muted); }
+  .hcol small { color: var(--dim); font-size: 11px; }
+  .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12px; }
+  .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  .feed td { font-size: 13px; padding: 7px 6px; }
+  .dir { font-size: 12px; font-weight: 600; }
+  .dir.out { color: var(--accent); } .dir.in { color: var(--warn); }
+  .ok { color: var(--good); } .ko { color: var(--bad); } .muted { color: var(--muted); }
+
+  .livebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; min-height: 34px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: rgba(255,93,108,.12); color: #ffb3ba; border: 1px solid rgba(255,93,108,.35); font-size: 13px; }
+  .chip.idle { background: var(--panel); color: var(--muted); border-color: var(--line); }
+
+  .err-box { background: rgba(255,93,108,.1); border: 1px solid rgba(255,93,108,.4); color: #ffb3ba; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: none; }
+
+  body.tv .wrap { max-width: none; }
+  body.tv .kpi .v { font-size: 56px; }
+  body.tv .board td { font-size: 19px; padding: 14px 8px; }
+  body.tv .big { font-size: 30px; }
+
+  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(4, 1fr); } .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } .wrap { padding: 14px; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📞 Scoreboard de llamadas <span id="company">· Aircall</span></h1>
+    <div class="tabs" id="tabs">
+      <button data-r="today" class="on">Hoy</button>
+      <button data-r="yesterday">Ayer</button>
+      <button data-r="7d">7 días</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="updated">Cargando…</span></div>
+    <button class="btn" id="tv" title="Modo pantalla completa para TV">⛶ Modo TV</button>
+  </header>
+
+  <div class="err-box" id="err"></div>
+
+  <div class="livebar" id="livebar"></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <div class="stack">
+      <div class="card">
+        <h2>🏆 Ranking de agentes <span class="r sub" id="goalnote"></span></h2>
+        <table class="board" id="board"></table>
+      </div>
+      <div class="card">
+        <h2 id="timeTitle">Llamadas por hora <span class="r legend"><span><b style="background:var(--panel-2)"></b>Total</span><span><b style="background:var(--accent)"></b>Conectadas</span></span></h2>
+        <div class="hours" id="hours"></div>
+      </div>
+      <div class="card">
+        <h2>Últimas llamadas</h2>
+        <table class="feed" id="feed"></table>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h2>🏷️ Resultados por etiqueta</h2>
+        <div id="tags"></div>
+      </div>
+      <div class="card">
+        <h2>Por número / cliente</h2>
+        <table id="numbers"></table>
+      </div>
+      <div class="card">
+        <h2>Entrantes perdidas · motivo</h2>
+        <div id="missed"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => new Intl.NumberFormat('es-ES').format(n);
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const mins = s => Math.round(s / 60);
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const time = ts => new Date(ts * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+
+const MISSED = { agents_did_not_answer: 'Nadie contestó', no_available_agent: 'Ningún agente disponible', short_abandoned: 'Colgó enseguida', out_of_opening_hours: 'Fuera de horario', abandoned_in_ivr: 'Colgó en el IVR', abandoned_in_classic: 'Colgó esperando' };
+const AVAIL = { available: 'Disponible', in_call: 'En llamada', after_call_work: 'Post-llamada', on_mobile: 'En el móvil', offline: 'Desconectado', unavailable: 'No disponible', do_not_disturb: 'No molestar' };
+
+let range = new URLSearchParams(location.search).get('range') || 'today';
+let sortKey = 'calls';
+let data = null;
+let timer = null;
+let lastOk = 0;
+
+async function load() {
+  try {
+    const key = localStorage.getItem('dashKey') || '';
+    const r = await fetch(`/api/stats?range=${range}`, { headers: key ? { 'x-dashboard-key': key } : {} });
+    if (r.status === 401) {
+      const k = prompt('Clave del dashboard');
+      if (k) { localStorage.setItem('dashKey', k); return load(); }
+      throw new Error('Necesitas la clave del dashboard');
+    }
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    data = j; lastOk = Date.now();
+    $('err').style.display = 'none'; $('dot').className = 'dot';
+    render();
+  } catch (e) {
+    $('err').textContent = 'No se pudieron cargar los datos: ' + e.message;
+    $('err').style.display = 'block'; $('dot').className = 'dot err';
+  }
+}
+
+function schedule() {
+  clearInterval(timer);
+  timer = setInterval(load, range === 'today' ? 30000 : 300000);
+}
+
+setInterval(() => {
+  if (!lastOk) return;
+  const s = Math.round((Date.now() - lastOk) / 1000);
+  $('updated').textContent = `${range === 'today' ? 'En directo · ' : ''}actualizado hace ${s < 60 ? s + ' s' : Math.round(s / 60) + ' min'}`;
+}, 1000);
+
+function render() {
+  const t = data.total;
+  const days = Object.keys(data.days).length || 1;
+  const kpis = [
+    ['hero', 'Llamadas', fmt(t.calls), `${fmt(t.outbound)} salientes · ${fmt(t.inbound)} entrantes`],
+    ['', 'Conectadas', fmt(t.connected), `${pct(t.connected, t.calls)}% de conectividad`],
+    ['', `Conversaciones`, fmt(t.conversations), `de más de ${data.conversationSeconds} s · ${pct(t.conversations, t.calls)}%`],
+    ['', 'Minutos hablados', fmt(mins(t.talk)), `media ${t.connected ? mmss(Math.round(t.talk / t.connected)) : '0:00'} por conectada`],
+    ['meet', 'Reuniones', fmt(t.meetings), `etiqueta de reunión · ${pct(t.meetings, t.conversations)}% de conversaciones`],
+    ['', 'Agentes activos', fmt(data.users.filter(u => u.calls).length), `${data.range === '7d' ? fmt(Math.round(t.calls / days)) + ' llamadas/día' : 'con al menos 1 llamada'}`],
+    ['miss', 'Entrantes perdidas', fmt(t.missedInbound), `${pct(t.missedInbound, t.inbound)}% de las entrantes`],
+  ];
+  $('kpis').innerHTML = kpis.map(([c, l, v, s]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  // En directo
+  const liveUsers = data.users.filter(u => u.live || u.availability === 'in_call');
+  const online = data.users.filter(u => u.availability === 'available' && !u.live).length;
+  $('livebar').innerHTML = data.range === 'today'
+    ? (liveUsers.length
+        ? `<span class="sub" style="margin-right:4px">EN LLAMADA AHORA</span>` + liveUsers.map(u => `<span class="chip">● ${esc(u.name)}</span>`).join('')
+        : `<span class="chip idle">Nadie en llamada ahora mismo</span>`) + `<span class="chip idle">${online} disponibles</span>`
+    : `<span class="chip idle">${esc(data.rangeLabel)} · ${new Date(data.from * 1000).toLocaleDateString('es-ES')}${data.to ? '' : ' – hoy'}</span>`;
+
+  renderBoard();
+
+  // Etiquetas
+  const tagCounts = t.tags;
+  const catalog = data.tagsCatalog.map(x => ({ ...x, n: tagCounts[x.name] || 0 }));
+  for (const name of Object.keys(tagCounts)) if (!catalog.find(c => c.name === name)) catalog.push({ name, color: '#8b95ab', n: tagCounts[name] });
+  catalog.sort((a, b) => b.n - a.n);
+  const maxTag = Math.max(1, ...catalog.map(c => c.n));
+  $('tags').innerHTML = `<div class="sub" style="margin-bottom:6px">${pct(t.tagged, t.calls)}% de las llamadas etiquetadas (${fmt(t.tagged)} de ${fmt(t.calls)})</div>` +
+    catalog.map(c => `
+    <div class="tagrow"><div class="t"><span class="sw" style="background:${esc(c.color)}"></span>${esc(c.name)}</div>
+    <div class="track"><span style="width:${(c.n / maxTag) * 100}%;background:${esc(c.color)}"></span></div><div class="n">${c.n}</div></div>`).join('')
+    + (t.calls >= 10 && pct(t.tagged, t.calls) < 30
+      ? `<div class="note">⚠️ Casi ninguna llamada tiene etiqueta. Para medir resultados, el equipo tiene que etiquetar cada llamada al colgar (Meeting booked, Follow Up, Warm Lead…).</div>` : '');
+
+  // Por hora o por día
+  if (data.range === '7d') {
+    $('timeTitle').firstChild.textContent = 'Llamadas por día ';
+    const ds = Object.entries(data.days).sort();
+    const max = Math.max(1, ...ds.map(([, v]) => v.calls));
+    $('hours').innerHTML = ds.map(([d, v]) => `<div class="hcol"><div class="b" style="height:${(v.calls / max) * 100}%"><em>${v.calls}</em><span style="height:${pct(v.connected, v.calls)}%"></span></div><small>${dayLabel(d)}</small></div>`).join('');
+  } else {
+    $('timeTitle').firstChild.textContent = 'Llamadas por hora ';
+    const hs = data.hours.map((v, h) => ({ ...v, h })).filter(v => v.h >= 8 && v.h <= 20 || v.calls);
+    const max = Math.max(1, ...hs.map(v => v.calls));
+    $('hours').innerHTML = hs.map(v => `<div class="hcol"><div class="b" style="height:${(v.calls / max) * 100}%">${v.calls ? `<em>${v.calls}</em>` : ''}<span style="height:${pct(v.connected, v.calls)}%"></span></div><small>${v.h}h</small></div>`).join('');
+  }
+
+  // Por número
+  $('numbers').innerHTML = `<tr><th class="left">Número</th><th>Llam.</th><th>Conect.</th><th>Reun.</th></tr>` +
+    (data.numbers.map(n => `<tr><td class="left" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(n.name.replace(/^Nº\s*/, ''))}</td><td>${n.calls}</td><td>${pct(n.connected, n.calls)}%</td><td>${n.meetings || '<span class="muted">0</span>'}</td></tr>`).join('') || `<tr><td class="left muted" colspan="4">Sin llamadas</td></tr>`);
+
+  // Perdidas
+  const mr = Object.entries(data.missedReasons).sort((a, b) => b[1] - a[1]);
+  $('missed').innerHTML = mr.length ? mr.map(([k, v]) => `<div class="tagrow"><div class="t">${esc(MISSED[k] || k)}</div><div class="track"><span style="width:${(v / mr[0][1]) * 100}%;background:var(--bad)"></span></div><div class="n">${v}</div></div>`).join('') : '<div class="sub">Ninguna 🎉</div>';
+
+  // Feed
+  $('feed').innerHTML = `<tr><th class="left">Hora</th><th class="left">Agente</th><th class="left hide-sm">Contacto</th><th class="left">Resultado</th><th>Duración</th><th class="left hide-sm">Etiquetas</th></tr>` +
+    data.recent.map(c => {
+      const res = c.status !== 'done' ? '<span class="ko">● en curso</span>' : c.answered ? '<span class="ok">Conectada</span>' : c.direction === 'inbound' ? '<span class="ko">Perdida</span>' : '<span class="muted">Sin respuesta</span>';
+      return `<tr><td class="left">${data.range === 'today' ? '' : new Date(c.started_at * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ' '}${time(c.started_at)} <span class="dir ${c.direction === 'inbound' ? 'in' : 'out'}">${c.direction === 'inbound' ? '↙' : '↗'}</span></td>
+      <td class="left">${esc(c.user)}</td><td class="left hide-sm muted">${esc(c.contact)}</td><td class="left">${res}</td><td>${c.talk ? mmss(c.talk) : '–'}</td>
+      <td class="left hide-sm">${c.tags.map(x => `<span class="pill">${esc(x)}</span>`).join('')}</td></tr>`;
+    }).join('');
+}
+
+const COLS = [
+  ['calls', 'Llamadas'], ['connected', 'Conectadas'], ['rate', '% Conect.'], ['conversations', 'Conversac.'], ['talk', 'Min. hablados'], ['meetings', 'Reuniones'],
+];
+function renderBoard() {
+  const goal = data.range === 'today' ? data.dailyGoal : data.range === 'yesterday' ? data.dailyGoal : 0;
+  $('goalnote').textContent = goal ? `Objetivo: ${goal} llamadas/día` : '';
+  const rows = data.users.map(u => ({ ...u, rate: pct(u.connected, u.calls) }))
+    .sort((a, b) => (b[sortKey] - a[sortKey]) || (b.calls - a.calls) || a.name.localeCompare(b.name));
+  $('board').innerHTML = `<tr><th class="rank">#</th><th class="left">Agente</th>${COLS.map(([k, l]) => `<th data-k="${k}" class="${k === sortKey ? 'sorted' : ''} ${['conversations', 'talk'].includes(k) ? 'hide-sm' : ''}">${l}${k === sortKey ? ' ↓' : ''}</th>`).join('')}</tr>` +
+    rows.map((u, i) => {
+      const active = u.calls > 0;
+      const r = active ? i + 1 : '';
+      const st = u.live ? 'live' : u.availability;
+      return `<tr class="${active ? '' : 'zero'}">
+        <td class="rank r${r}">${active ? (r <= 3 ? ['🥇', '🥈', '🥉'][r - 1] : r) : '–'}</td>
+        <td class="left"><div class="agent"><div class="av">${initials(u.name)}<i class="${esc(st)}"></i></div><div><div class="name">${esc(u.name)}${u.live ? '<span class="live-tag">EN LLAMADA</span>' : ''}</div><div class="sub">${esc(AVAIL[u.availability] || u.availability || '')}</div></div></div></td>
+        <td><div class="big">${u.calls}</div>${goal ? `<div class="bar"><span class="${u.calls >= goal ? 'done' : ''}" style="width:${Math.min(100, (u.calls / goal) * 100)}%"></span></div>` : ''}</td>
+        <td>${u.connected}</td>
+        <td>${u.rate}%</td>
+        <td class="hide-sm">${u.conversations}</td>
+        <td class="hide-sm">${mins(u.talk)}</td>
+        <td><span class="${u.meetings ? 'ok big' : 'muted'}">${u.meetings}</span></td>
+      </tr>`;
+    }).join('');
+  $('board').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { sortKey = th.dataset.k; renderBoard(); });
+}
+
+$('tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  range = b.dataset.r;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  history.replaceState(null, '', range === 'today' ? location.pathname : `?range=${range}`);
+  lastOk = 0; $('updated').textContent = 'Cargando…';
+  load(); schedule();
+};
+document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.r === range));
+$('tv').onclick = () => {
+  document.body.classList.toggle('tv');
+  if (document.body.classList.contains('tv')) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
+};
+load(); schedule();
+</script>
+</body>
+</html>
