@@ -3,28 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scoreboard de llamadas · Aircall</title>
+<title>Scoreboard de llamadas · IVGrowth</title>
+<link rel="icon" href="https://ivgrowth.com/wp-content/uploads/2025/07/favicon-150x150.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Marca IVGrowth: navy #021226, azul #2175BF, azul claro #ADDBFF, gris #F4F4F4, texto #363636 */
   :root {
-    --bg: #0b0f17; --panel: #121826; --panel-2: #171f30; --line: #232c40;
-    --text: #e8ecf4; --muted: #8b95ab; --dim: #5d6780;
-    --accent: #4f8cff; --good: #22c58b; --warn: #f5b041; --bad: #ff5d6c;
-    --gold: #f7c948; --silver: #c9d1dd; --bronze: #d9925b;
+    --bg: #F4F4F4; --panel: #FFFFFF; --panel-2: #EEF4FA; --line: #E3E7ED;
+    --text: #021226; --muted: #5B6472; --dim: #8A8A8A;
+    --accent: #2175BF; --accent-soft: #ADDBFF; --navy: #021226;
+    --good: #1F9D6B; --warn: #D98A00; --bad: #D64550;
+    --gold: #E0A800; --silver: #9AA4B2; --bronze: #C47A45;
+    --live-bg: #FDECEE; --live-text: #B3261E; --live-line: #F3C2C7;
     --radius: 14px;
-    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  body.tv {
+    --bg: #021226; --panel: #0A2340; --panel-2: #123259; --line: #1C3A61;
+    --text: #FFFFFF; --muted: #A9BCD3; --dim: #6F86A3;
+    --accent: #ADDBFF; --live-bg: rgba(214,69,80,.18); --live-text: #FFB3BA; --live-line: rgba(214,69,80,.45);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
   .wrap { max-width: 1500px; margin: 0 auto; padding: 20px 24px 40px; }
   header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
-  h1 span { color: var(--muted); font-weight: 500; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { height: 26px; display: block; }
+  body.tv .brand img { filter: brightness(0) invert(1); }
+  .brand .wordmark { font-size: 24px; font-weight: 500; color: var(--navy); letter-spacing: -.01em; display: none; }
+  body.tv .brand .wordmark { color: #fff; }
+  .brand .sep { width: 1px; height: 24px; background: var(--line); }
+  h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; font-weight: 600; color: var(--text); }
+  h1 span { color: var(--muted); font-weight: 400; }
   .spacer { flex: 1; }
-  .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
   .tabs button, .btn { background: none; border: 0; color: var(--muted); padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
-  .tabs button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .tabs button.on { background: var(--accent-soft); color: #000; font-weight: 700; }
   .btn { border: 1px solid var(--line); background: var(--panel); }
-  .btn:hover, .tabs button:hover { color: var(--text); }
+  .btn { border-radius: 10px; font-weight: 600; color: var(--text); }
+  .btn:hover { background: var(--accent-soft); color: #000; border-color: var(--accent-soft); }
+  .tabs button:hover { color: var(--text); }
   .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(34,197,139,.6); animation: pulse 2s infinite; }
   .dot.err { background: var(--bad); animation: none; }
@@ -33,15 +52,17 @@
   .kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 16px; }
   .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
   .kpi .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
-  .kpi .v { font-size: 40px; font-weight: 700; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .kpi .v { font-size: 40px; font-weight: 800; color: var(--text); line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .kpi .s { color: var(--dim); font-size: 12px; margin-top: 2px; }
-  .kpi.hero .v { color: var(--accent); }
+  .kpi.hero { background: var(--navy); border-color: var(--navy); }
+  .kpi.hero .l, .kpi.hero .s { color: #A9BCD3; }
+  .kpi.hero .v { color: #ADDBFF; }
   .kpi.meet .v { color: var(--good); }
   .kpi.miss .v { color: var(--bad); }
 
   .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
-  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .card h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
   .card h2 .r { margin-left: auto; text-transform: none; letter-spacing: 0; }
   .stack { display: flex; flex-direction: column; gap: 16px; }
 
@@ -56,7 +77,7 @@
   .rank { width: 34px; font-weight: 700; color: var(--dim); text-align: center !important; font-size: 16px; }
   .rank.r1 { color: var(--gold); } .rank.r2 { color: var(--silver); } .rank.r3 { color: var(--bronze); }
   .agent { display: flex; align-items: center; gap: 10px; }
-  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); position: relative; flex: none; }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--accent-soft); color: #021226; border: 0; position: relative; flex: none; }
   .av i { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--panel); background: var(--dim); }
   .av i.available { background: var(--good); } .av i.in_call, .av i.live { background: var(--bad); } .av i.after_call_work, .av i.on_mobile { background: var(--warn); }
   .name { font-weight: 600; } .sub { color: var(--dim); font-size: 12px; }
@@ -65,7 +86,7 @@
   .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
   .bar > span.done { background: var(--good); }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); margin-left: 4px; }
-  .live-tag { color: var(--bad); font-size: 11px; font-weight: 700; letter-spacing: .05em; margin-left: 6px; }
+  .live-tag { color: var(--live-text); font-size: 11px; font-weight: 700; letter-spacing: .05em; margin-left: 6px; }
   .zero td { color: var(--dim); }
 
   .tagrow { display: grid; grid-template-columns: 140px 1fr 44px; align-items: center; gap: 10px; margin: 9px 0; }
@@ -78,7 +99,7 @@
 
   .hours { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-top: 10px; }
   .hcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
-  .hcol .b { width: 100%; max-width: 30px; background: var(--panel-2); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
+  .hcol .b { width: 100%; max-width: 30px; background: var(--accent-soft); border-radius: 4px 4px 0 0; position: relative; min-height: 2px; }
   .hcol .b span { position: absolute; bottom: 0; left: 0; right: 0; background: var(--accent); border-radius: 4px 4px 0 0; }
   .hcol .b em { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 11px; color: var(--muted); }
   .hcol small { color: var(--dim); font-size: 11px; }
@@ -91,12 +112,15 @@
   .ok { color: var(--good); } .ko { color: var(--bad); } .muted { color: var(--muted); }
 
   .livebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; min-height: 34px; }
-  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: rgba(255,93,108,.12); color: #ffb3ba; border: 1px solid rgba(255,93,108,.35); font-size: 13px; }
-  .chip.idle { background: var(--panel); color: var(--muted); border-color: var(--line); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: var(--live-bg); color: var(--live-text); border: 1px solid var(--live-line); font-size: 13px; font-weight: 600; }
+  .chip.idle { background: var(--panel); color: var(--muted); border-color: var(--line); font-weight: 500; }
 
-  .err-box { background: rgba(255,93,108,.1); border: 1px solid rgba(255,93,108,.4); color: #ffb3ba; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: none; }
+  .err-box { background: var(--live-bg); border: 1px solid var(--live-line); color: var(--live-text); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: none; }
 
   body.tv .wrap { max-width: none; }
+  body.tv .kpi.hero { background: #ADDBFF; border-color: #ADDBFF; }
+  body.tv .kpi.hero .l, body.tv .kpi.hero .s, body.tv .kpi.hero .v { color: #021226; }
+  .foot { margin-top: 18px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; }
   body.tv .kpi .v { font-size: 56px; }
   body.tv .board td { font-size: 19px; padding: 14px 8px; }
   body.tv .big { font-size: 30px; }
@@ -108,7 +132,12 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>📞 Scoreboard de llamadas <span id="company">· Aircall</span></h1>
+    <div class="brand">
+      <img src="https://ivgrowth.com/wp-content/uploads/2025/10/ivgrowth-logo-web.png" alt="IVGrowth" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="wordmark">IVGrowth</span>
+      <span class="sep"></span>
+      <h1>Scoreboard de llamadas <span>· en directo desde Aircall</span></h1>
+    </div>
     <div class="tabs" id="tabs">
       <button data-r="today" class="on">Hoy</button>
       <button data-r="yesterday">Ayer</button>
@@ -128,11 +157,11 @@
   <div class="grid">
     <div class="stack">
       <div class="card">
-        <h2>🏆 Ranking de agentes <span class="r sub" id="goalnote"></span></h2>
+        <h2>Ranking de agentes <span class="r sub" id="goalnote"></span></h2>
         <table class="board" id="board"></table>
       </div>
       <div class="card">
-        <h2 id="timeTitle">Llamadas por hora <span class="r legend"><span><b style="background:var(--panel-2)"></b>Total</span><span><b style="background:var(--accent)"></b>Conectadas</span></span></h2>
+        <h2 id="timeTitle">Llamadas por hora <span class="r legend"><span><b style="background:var(--accent-soft)"></b>Total</span><span><b style="background:var(--accent)"></b>Conectadas</span></span></h2>
         <div class="hours" id="hours"></div>
       </div>
       <div class="card">
@@ -142,7 +171,7 @@
     </div>
     <div class="stack">
       <div class="card">
-        <h2>🏷️ Resultados por etiqueta</h2>
+        <h2>Resultados por etiqueta</h2>
         <div id="tags"></div>
       </div>
       <div class="card">
@@ -155,6 +184,7 @@
       </div>
     </div>
   </div>
+  <div class="foot"><span>IVGrowth · Arquitectura de crecimiento B2B</span><span>Datos de Aircall · solo lectura</span></div>
 </div>
 
 <script>

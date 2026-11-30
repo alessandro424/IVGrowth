@@ -1,4 +1,4 @@
-# Scoreboard de llamadas · Aircall
+# Scoreboard de llamadas · IVGrowth
 
 Dashboard en tiempo real de las llamadas de Aircall: cuántas llamadas se han hecho hoy, ranking de agentes, conectividad, conversaciones, minutos hablados, resultados por etiqueta, llamadas por hora, por número/cliente, entrantes perdidas y feed de las últimas llamadas.
 
